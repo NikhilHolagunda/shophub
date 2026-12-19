@@ -63,7 +63,7 @@ Many "store" demos skip the realistic parts: persistence, order capture, and a c
 | US-4 | shopper | to update quantities and remove items | +/- and × buttons work; total recomputes |
 | US-5 | shopper | to check out by giving name, email, address | POST /api/orders returns 201 + orderId |
 | US-6 | shopper | to be told if an item just went out of stock | API returns 409; UI shows error |
-| US-7 | merchant | to see orders in a simple admin view | GET /api/admin/orders returns recent orders |
+| US-7 | merchant | to see orders in a simple admin view | GET /api/admin/orders returns recent orders, only with the admin key |
 
 ---
 
@@ -85,7 +85,7 @@ Many "store" demos skip the realistic parts: persistence, order capture, and a c
 | GET | /api/products?q=&category= | — | 200 [ProductDto] |
 | GET | /api/products/{id} | — | 200 ProductDto / 404 |
 | POST | /api/orders | OrderRequest | 201 OrderResponse / 409 if stock |
-| GET | /api/admin/orders | — | 200 [OrderResponse] |
+| GET | /api/admin/orders | header `X-Admin-Key` | 200 [OrderResponse] / 401 without the right key |
 
 ---
 
@@ -144,7 +144,9 @@ npm run dev                            # http://localhost:5173
 
 | Var | Where | Example |
 |-----|-------|---------|
-| `DATABASE_URL` | backend | `jdbc:postgresql://localhost:5432/shophub` |
+| `DATABASE_URL` | backend | `jdbc:postgresql://localhost:5432/shophub` (must start with `jdbc:`) |
+| `DB_HOST`, `DB_PORT`, `DB_NAME` | backend | used instead of `DATABASE_URL` when it is not set (Render) |
+| `ADMIN_API_KEY` | backend | any long random string; needed in the `X-Admin-Key` header for `/api/admin/**`. Empty = locked |
 | `DB_USER`, `DB_PASS` | backend | `postgres` / `postgres` |
 | `CORS_ORIGINS` | backend | `https://shophub-nikhil.vercel.app` |
 | `VITE_API_URL` | frontend | `https://shophub-api.onrender.com` |
@@ -156,7 +158,7 @@ npm run dev                            # http://localhost:5173
 ### Backend → Render (Docker)
 1. Push to GitHub.
 2. Render → New → Web Service → Docker → root dir `backend`.
-3. Add a Render PostgreSQL → paste JDBC URL into env vars.
+3. Or use the Blueprint (`render.yaml`): it creates the database, wires `DB_HOST`/`DB_PORT`/`DB_NAME`/`DB_USER`/`DB_PASS`, and generates `ADMIN_API_KEY`. Don't paste Render's `postgres://` connection string into `DATABASE_URL`; Spring needs `jdbc:`.
 
 ### Frontend → Vercel
 `cd frontend && vercel`. Set `VITE_API_URL` env var.

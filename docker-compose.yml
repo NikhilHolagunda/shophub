@@ -22,6 +22,8 @@ services:
       DB_USER: postgres
       DB_PASS: postgres
       CORS_ORIGINS: http://localhost:5173
+      # Set ADMIN_API_KEY before starting to use /api/admin/orders (locked when empty)
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
     ports: ["8080:8080"]
     depends_on:
       db:
