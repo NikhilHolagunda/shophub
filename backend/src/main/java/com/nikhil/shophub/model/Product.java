@@ -28,8 +28,13 @@ public class Product {
     @Column(nullable = false)
     private Integer stock = 0;
 
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false, columnDefinition = "timestamptz not null default now()")
     private OffsetDateTime createdAt;
+
+    @PrePersist
+    void onCreate() {
+        if (createdAt == null) createdAt = OffsetDateTime.now();
+    }
 
     public Long getId() { return id; }
     public String getName() { return name; }

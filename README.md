@@ -9,6 +9,23 @@ A small but production-shaped e-commerce app: catalog, cart, and checkout, built
 - API: `https://shophub-api.onrender.com`
 - Health: `https://shophub-api.onrender.com/actuator/health`
 
+## Start here (Windows, one click)
+
+1. Install and open [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+2. Double-click **`Start ShopHub.bat`**. The first start takes a few minutes.
+3. Your browser opens http://localhost:5173 with 6 sample products. Add some to the cart and check out.
+4. When you are done, double-click **`Stop ShopHub.bat`**. Your orders are kept.
+
+## Tests
+
+Every push and pull request runs the backend tests and the frontend build on GitHub Actions. The
+backend tests start the whole app on an empty, real PostgreSQL (Testcontainers) and check the catalog,
+search, ordering, stock and validation. To run them yourself (Docker must be running):
+
+```bash
+cd backend && mvn verify
+```
+
 ---
 
 ## 1. Requirements analysis
@@ -112,7 +129,7 @@ psql shophub -f database/schema.sql
 cd backend
 export DATABASE_URL=jdbc:postgresql://localhost:5432/shophub
 export DB_USER=postgres DB_PASS=postgres
-./mvnw spring-boot:run                # http://localhost:8080  /swagger-ui.html
+mvn spring-boot:run                   # http://localhost:8080  /swagger-ui.html
 
 # 3. Frontend
 cd ../frontend
