@@ -13,6 +13,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -20,9 +22,12 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /** Runs the whole app against an empty, real PostgreSQL, the same way a fresh install starts. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "app.admin.api-key=" + ShopIntegrationTest.ADMIN_KEY)
 @Testcontainers
 class ShopIntegrationTest {
+
+    static final String ADMIN_KEY = "test-admin-key";
 
     @Container @ServiceConnection
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:15-alpine");
@@ -72,6 +77,16 @@ class ShopIntegrationTest {
         assertThat(rest.postForEntity("/api/orders", bad, String.class).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
+    @Test
+    void adminOrdersNeedTheAdminKey() {
+        assertThat(rest.getForEntity("/api/admin/orders", String.class).getStatusCode())
+                .isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(rest.exchange("/api/admin/orders", HttpMethod.GET, withAdminKey("wrong-key"), String.class)
+                .getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(rest.exchange("/api/admin/orders", HttpMethod.GET, withAdminKey(ADMIN_KEY), String.class)
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
     private Map<String, Object> order(Long productId, int quantity) {
         return Map.of("customerName", "Test Buyer", "customerEmail", "buyer@example.com", "address", "1 Main St",
                 "items", List.of(Map.of("productId", productId, "quantity", quantity)));
@@ -83,7 +98,13 @@ class ShopIntegrationTest {
     }
 
     private List<OrderResponse> recentOrders() {
-        return rest.exchange("/api/admin/orders", HttpMethod.GET, null,
+        return rest.exchange("/api/admin/orders", HttpMethod.GET, withAdminKey(ADMIN_KEY),
                 new ParameterizedTypeReference<List<OrderResponse>>() {}).getBody();
+    }
+
+    private static HttpEntity<Void> withAdminKey(String key) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("X-Admin-Key", key);
+        return new HttpEntity<>(headers);
     }
 }
